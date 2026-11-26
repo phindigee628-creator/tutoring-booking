@@ -2,7 +2,7 @@
 
 A sample multi-section website for a made-up tutoring business. It is **not a real business** and no bookings are sent or saved.
 
-**Live site:** (paste your link here)
+**Live site:** https://phindigee628-creator.github.io/tutoring-booking/
 
 **Built with:** HTML, CSS and JavaScript
 
