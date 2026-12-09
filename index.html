@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="learning-banner">Learning project: a sample tutoring website for a made-up business. No bookings are sent.</div>
+  <div class="learning-banner">Learning project: a sample tutoring website for a made-up business. No real bookings are made.</div>
 
   <header class="site-header">
     <div class="wrap nav-bar">
@@ -117,7 +117,7 @@
             <li><b>Saturday</b> 09:00 to 13:00</li>
             <li><b>Sunday</b> Closed</li>
           </ul>
-          <p class="small">This is a sample. Nothing you type here is saved or sent anywhere.</p>
+          <p class="small">This is a sample. Bookings are saved in a practice database, so please do not type real personal details.</p>
         </div>
 
         <div class="book-box">
@@ -203,6 +203,8 @@
               <label class="check"><input type="checkbox" id="consent" name="consent"> <span>I agree to be contacted about this lesson.</span></label>
               <p class="error" id="err-consent" role="alert"></p>
             </div>
+
+            <p class="error" id="form-error" role="alert"></p>
 
             <button type="submit" class="btn btn-block">Request my lesson</button>
           </form>
