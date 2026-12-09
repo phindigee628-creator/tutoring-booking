@@ -12,6 +12,10 @@ const SATURDAY_SLOTS = ["09:00", "10:00", "11:00", "12:00"];
 const DAYS_AHEAD = 60; // how far ahead people may book
 const WHATSAPP_NUMBER = "27820000000"; // sample number: replace with a real one
 
+// The address of your booking API (no slash at the end).
+// For now this is your Codespaces address. In Step 6 we change it to the online one.
+const API_URL = "https://YOUR-CODESPACE-8000.app.github.dev";
+
 // =====================================================
 // 2. THE RULES  (small functions that check things)
 // =====================================================
@@ -110,6 +114,8 @@ const timeSelect = document.getElementById("time");
 const summaryList = document.getElementById("summary-list");
 const whatsappBtn = document.getElementById("whatsapp-btn");
 const newBookingBtn = document.getElementById("new-booking-btn");
+const formError = document.getElementById("form-error");
+const submitBtn = form.querySelector('button[type="submit"]');
 const navToggle = document.getElementById("nav-toggle");
 const navMenu = document.getElementById("nav-menu");
 
@@ -148,11 +154,11 @@ function showError(field, message) {
 
 function clearErrors() {
   FIELDS.forEach((field) => showError(field, ""));
+  formError.textContent = "";
 }
 
-// Fill the time list for the chosen date
-function updateTimes() {
-  const slots = getSlots(dateInput.value);
+// Show the times in the drop-down. Each slot looks like { time: "15:00", free: true }
+function renderTimes(slots) {
   const previous = timeSelect.value;
   timeSelect.innerHTML = "";
 
@@ -167,9 +173,33 @@ function updateTimes() {
     return;
   }
   timeSelect.add(new Option("Choose a time", ""));
-  slots.forEach((slot) => timeSelect.add(new Option(slot, slot)));
+  slots.forEach((slot) => {
+    const option = new Option(slot.free ? slot.time : slot.time + " (booked)", slot.time);
+    option.disabled = !slot.free;
+    timeSelect.add(option);
+  });
   timeSelect.disabled = false;
-  if (slots.includes(previous)) timeSelect.value = previous;
+  if (slots.some((slot) => slot.free && slot.time === previous)) timeSelect.value = previous;
+}
+
+// Ask the API which times are free on the chosen date
+async function updateTimes() {
+  const date = dateInput.value;
+  const standardTimes = getSlots(date).map((time) => ({ time, free: true }));
+  renderTimes(standardTimes); // show the usual times straight away
+
+  if (!date || standardTimes.length === 0 || checkDate(date, today)) return;
+
+  try {
+    const response = await fetch(`${API_URL}/slots?date=${date}`);
+    if (!response.ok) throw new Error("The API did not answer well");
+    const data = await response.json();
+    if (dateInput.value !== date) return; // the person picked another date meanwhile
+    renderTimes(data.slots);
+    formError.textContent = "";
+  } catch (error) {
+    formError.textContent = "We could not check live times, so the usual times are shown.";
+  }
 }
 
 dateInput.addEventListener("change", () => {
@@ -203,10 +233,52 @@ form.addEventListener("submit", (event) => {
     return;
   }
 
-  showSuccess(values);
+  submitBooking(values);
 });
 
-function showSuccess(values) {
+// Send the booking to the API and look at the answer
+async function submitBooking(values) {
+  formError.textContent = "";
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Sending...";
+
+  try {
+    const response = await fetch(`${API_URL}/bookings`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: values.name.trim(),
+        phone: values.phone.trim(),
+        grade: values.grade,
+        subject: values.subject,
+        lesson_type: values.lessonType,
+        date: values.date,
+        time: values.time,
+        notes: values.notes,
+      }),
+    });
+    const data = await response.json().catch(() => ({}));
+
+    if (response.status === 201) {
+      showSuccess(values, data.id);
+    } else if (response.status === 409) {
+      showError("time", "Sorry, that time was just booked. Please choose another.");
+      updateTimes();
+      timeSelect.focus();
+    } else {
+      formError.textContent =
+        typeof data.detail === "string" ? data.detail : "Something is not right. Please check your details.";
+    }
+  } catch (error) {
+    formError.textContent =
+      "We could not reach the booking system. The free server may be waking up. Please try again in a minute.";
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Request my lesson";
+  }
+}
+
+function showSuccess(values, bookingId) {
   const grade = GRADES[values.grade];
   const rows = [
     ["Name", values.name.trim()],
@@ -217,6 +289,7 @@ function showSuccess(values) {
     ["Date", formatDateNice(values.date)],
     ["Time", values.time],
     ["Price", formatRand(grade.price) + " per hour"],
+    ["Booking number", "BP-" + bookingId],
   ];
 
   summaryList.innerHTML = "";
