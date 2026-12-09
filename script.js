@@ -14,7 +14,7 @@ const WHATSAPP_NUMBER = "27820000000"; // sample number: replace with a real one
 
 // The address of your booking API (no slash at the end).
 // For now this is your Codespaces address. In Step 6 we change it to the online one.
-const API_URL = https://probable-guide-777gprgxj46xhxwgq-8000.app.github.dev;
+const API_URL = "https://brightpath-booking-api.onrender.com";
 
 // =====================================================
 // 2. THE RULES  (small functions that check things)
